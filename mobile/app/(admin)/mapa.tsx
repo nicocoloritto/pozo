@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import FiltrosMunicipioModal from '../../components/FiltrosMunicipioModal';
 import ReclamosMap from '../../components/ReclamosMap';
 import { seccionColors, seccionLabels } from '../../constants/status';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEspacioTabBar } from '../../hooks/useEspacioTabBar';
 import { aplicarFiltros, FILTROS_VACIOS, hayFiltrosActivos } from '../../lib/filtrosMunicipio';
 import type { FiltrosMunicipio, Seccion } from '../../lib/filtrosMunicipio';
 import { mensajeDeError } from '../../lib/mensajeDeError';
@@ -19,7 +20,7 @@ import { colors, fonts, fontSizes, radii, shadows, spacing } from '../../theme';
 // del marcador abre el Detalle con gestión.
 export default function MapaAdminScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const espacioTabBar = useEspacioTabBar();
   // router.setParams manda SET_PARAMS al navegador raíz y el param termina en la ruta
   // "(admin)", no en esta pantalla: reclamoId nunca se borraba. navigation.setParams actúa
   // sobre la ruta de esta pantalla.
@@ -129,15 +130,17 @@ export default function MapaAdminScreen() {
           <Text style={styles.avisoText}>{errorCarga} Tocá para reintentar.</Text>
         </Pressable>
       )}
-      <ReclamosMap
-        reclamos={visibles}
-        loading={reclamos === null}
-        enfocarId={reclamoId}
-        onEnfocado={limpiarReclamoId}
-        modoMunicipio
-        overlayBottom={82 + insets.bottom}
-        onOpenReclamo={(reclamo) => router.push(`/admin-reclamo/${reclamo.id}`)}
-      />
+      {/* El mapa en su recuadro, que termina antes de la barra de pestañas. */}
+      <View style={[styles.mapFrame, { marginBottom: espacioTabBar + spacing.sm }]}>
+        <ReclamosMap
+          reclamos={visibles}
+          loading={reclamos === null}
+          enfocarId={reclamoId}
+          onEnfocado={limpiarReclamoId}
+          modoMunicipio
+          onOpenReclamo={(reclamo) => router.push(`/admin-reclamo/${reclamo.id}`)}
+        />
+      </View>
 
       <FiltrosMunicipioModal
         visible={filtrosAbiertos}
@@ -190,8 +193,18 @@ const styles = StyleSheet.create({
   filterButtonActive: {
     backgroundColor: colors.cobalt,
   },
+  mapFrame: {
+    flex: 1,
+    marginHorizontal: spacing.lg,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surfaceAlt,
+  },
   legend: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,

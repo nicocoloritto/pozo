@@ -74,7 +74,7 @@ export type Reclamo = {
   // Gestión municipal (services/reclamos.ts: tomar/asignarArea/pasarAReparacion/
   // resolver/rechazar/agregarNota). Nada de esto lo toca el vecino directamente.
   areaAsignada?: string; // id de un Area
-  fechaEstimada?: string; // ISO date
+  fechaEstimada?: string; // un día, "AAAA-MM-DD" (lib/fechas.ts)
   notas?: NotaReclamo[];
   fotoResolucion?: string;
   fotoResolucionKey?: string; // idem photoKey, para la foto de resolución del seed

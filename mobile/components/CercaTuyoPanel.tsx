@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import EmptyState from './EmptyState';
 import ReclamoCard from './ReclamoCard';
@@ -13,11 +14,13 @@ type Props = {
   // siempre muestran lo mismo.
   reclamos: Reclamo[];
   onOpenReclamo: (reclamo: Reclamo) => void;
+  // Para ajustar el alto máximo desde la pantalla.
+  style?: StyleProp<ViewStyle>;
 };
 
 // "Cerca tuyo": los reclamos activos a menos de 500 m de donde
 // está la persona, del más cercano al más lejano y con la distancia.
-export default function CercaTuyoPanel({ reclamos, onOpenReclamo }: Props) {
+export default function CercaTuyoPanel({ reclamos, onOpenReclamo, style }: Props) {
   const { coords, estado, reintentar } = useUbicacionUsuario();
   const reducedMotion = useReducedMotion();
 
@@ -30,7 +33,7 @@ export default function CercaTuyoPanel({ reclamos, onOpenReclamo }: Props) {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <View style={styles.header}>
         <Text style={styles.title}>Cerca tuyo</Text>
         {estado === 'lista' && (

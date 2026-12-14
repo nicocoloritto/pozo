@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { ColorValue, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ALTO_TAB_BAR, useSeparacionTabBar } from '../../hooks/useEspacioTabBar';
 import { colors, fonts, fontSizes, radii, shadows, spacing } from '../../theme';
 
 type TabIconProps = {
@@ -21,7 +21,7 @@ function TabIcon({ focused, color, outline, filled }: TabIconProps) {
 }
 
 export default function AdminTabsLayout() {
-  const insets = useSafeAreaInsets();
+  const separacion = useSeparacionTabBar();
 
   return (
     <Tabs
@@ -30,7 +30,7 @@ export default function AdminTabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.cobalt,
         tabBarInactiveTintColor: colors.inkSoft,
-        tabBarStyle: [styles.tabBar, { bottom: Math.max(insets.bottom, spacing.md) }],
+        tabBarStyle: [styles.tabBar, { bottom: separacion }],
         tabBarLabelStyle: styles.tabBarLabel,
         sceneStyle: { backgroundColor: colors.bg },
       }}
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    height: 68,
+    height: ALTO_TAB_BAR,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
     borderRadius: radii.xl,

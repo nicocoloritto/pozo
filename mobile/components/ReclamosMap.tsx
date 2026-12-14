@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useReducedMotion } from 'react-native-reanimated';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import type { Region } from 'react-native-maps';
@@ -61,8 +61,9 @@ type Props = {
   // llama a onEnfocado para que la pantalla limpie el parámetro y no se repita solo.
   enfocarId?: string | null;
   onEnfocado?: () => void;
-  overlayBottom?: number;
 };
+
+const ZOOM_USUARIO = { latitudeDelta: 0.04, longitudeDelta: 0.04 };
 
 // Mapa compartido por el vecino (app/(tabs)/map.tsx) y el municipio (app/(admin)/mapa.tsx).
 //
@@ -75,6 +76,10 @@ type Props = {
 // por su cuenta: no hay ninguna View a pantalla completa encima que pueda quedarse con los
 // toques. Las props de gestos no se tocan (los valores por defecto de react-native-maps
 // ya permiten desplazar, hacer zoom, rotar e inclinar).
+//
+// Ocupa el espacio que le da la pantalla (un recuadro entre el encabezado y lo de abajo), y
+// todo lo que flota se ubica respecto de ese recuadro: arriba, el aviso de ubicación y el
+// botón para recalcularla; abajo, la tarjeta del reclamo elegido.
 export default function ReclamosMap({
   reclamos,
   loading = false,
@@ -83,7 +88,6 @@ export default function ReclamosMap({
   onOpenReclamo,
   enfocarId,
   onEnfocado,
-  overlayBottom = 0,
 }: Props) {
   const mapRef = useRef<MapView>(null);
   const movidoPorUsuario = useRef(false);
@@ -123,13 +127,41 @@ export default function ReclamosMap({
 
   useEffect(() => {
     if (!userCoords || !centrarEnUsuario || movidoPorUsuario.current) return;
-    mapRef.current?.animateToRegion({ ...userCoords, latitudeDelta: 0.04, longitudeDelta: 0.04 }, reducedMotion ? 0 : 400);
+    mapRef.current?.animateToRegion({ ...userCoords, ...ZOOM_USUARIO }, reducedMotion ? 0 : 400);
   }, [userCoords, centrarEnUsuario, reducedMotion]);
 
-  const handleRecenter = useCallback(() => {
-    if (!userCoords) return;
-    mapRef.current?.animateToRegion({ ...userCoords, latitudeDelta: 0.04, longitudeDelta: 0.04 }, reducedMotion ? 0 : 400);
-  }, [userCoords, reducedMotion]);
+  // Recalcular la ubicación: vuelve a pedir el GPS (la persona pudo haberse movido, o haber
+  // dado el permiso recién) y centra el mapa ahí. Si el GPS falla, vuelve a la última conocida.
+  const [ubicando, setUbicando] = useState(false);
+  const ubicandoRef = useRef(false);
+  const ultimaUbicacion = useRef(userCoords);
+  ultimaUbicacion.current = userCoords;
+
+  const handleRecenter = useCallback(async () => {
+    if (ubicandoRef.current) return;
+    ubicandoRef.current = true;
+    setUbicando(true);
+    const centrar = (coords: { latitude: number; longitude: number }) =>
+      mapRef.current?.animateToRegion({ ...coords, ...ZOOM_USUARIO }, reducedMotion ? 0 : 400);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        setLocationDenied(true);
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setLocationDenied(false);
+      setUserCoords(coords);
+      centrar(coords);
+    } catch {
+      if (ultimaUbicacion.current) centrar(ultimaUbicacion.current);
+      else setLocationDenied(true);
+    } finally {
+      ubicandoRef.current = false;
+      setUbicando(false);
+    }
+  }, [reducedMotion]);
 
   const reclamosPorId = useMemo(() => new Map(reclamos.map((r) => [r.id, r])), [reclamos]);
 
@@ -341,23 +373,30 @@ export default function ReclamosMap({
 
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel="Volver a mi ubicación"
+          accessibilityLabel="Recalcular mi ubicación"
+          accessibilityState={{ busy: ubicando }}
           onPress={handleRecenter}
           pressedScale={0.86}
-          style={[styles.locateButton, { bottom: overlayBottom + spacing.lg }]}
+          style={styles.locateButton}
         >
-          <Ionicons name="navigate" size={20} color={colors.skyDeep} />
+          {ubicando ? (
+            <ActivityIndicator size="small" color={colors.skyDeep} />
+          ) : (
+            <Ionicons name="navigate" size={20} color={colors.skyDeep} />
+          )}
         </PressableScale>
 
         {locationDenied && (
           <Animated.View entering={reducedMotion ? undefined : FadeInDown} exiting={reducedMotion ? undefined : FadeOut} style={styles.locationNotice} pointerEvents="none">
             <Ionicons name="location-outline" size={14} color={colors.inkSoft} />
-            <Text style={styles.locationNoticeText}>Sin tu ubicación, el mapa arranca centrado en CABA.</Text>
+            <Text style={styles.locationNoticeText} numberOfLines={2}>
+              Sin tu ubicación, el mapa arranca centrado en CABA.
+            </Text>
           </Animated.View>
         )}
 
         {loading && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn} exiting={reducedMotion ? undefined : FadeOut} style={[styles.loadingOverlay, { bottom: overlayBottom + spacing.lg }]} pointerEvents="none">
+          <Animated.View entering={reducedMotion ? undefined : FadeIn} exiting={reducedMotion ? undefined : FadeOut} style={styles.loadingOverlay} pointerEvents="none">
             <Text style={styles.loadingText}>Cargando reclamos…</Text>
           </Animated.View>
         )}
@@ -368,7 +407,7 @@ export default function ReclamosMap({
           key={tarjeta.reclamo.id}
           entering={reducedMotion ? undefined : FadeInDown.springify().damping(16)}
           exiting={reducedMotion ? undefined : FadeOutDown.duration(150)}
-          style={[styles.floatingCard, { bottom: overlayBottom + spacing.lg }]}
+          style={styles.floatingCard}
         >
           <PressableScale
             style={styles.selectedCard}
@@ -385,7 +424,7 @@ export default function ReclamosMap({
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.springify().damping(16)}
           exiting={reducedMotion ? undefined : FadeOutDown.duration(150)}
-          style={[styles.floatingCard, styles.listCard, { bottom: overlayBottom + spacing.lg }]}
+          style={[styles.floatingCard, styles.listCard]}
         >
           <View style={styles.listHeader}>
             <Text style={styles.listTitle}>{tarjeta.reclamos.length} reclamos en este punto</Text>
@@ -507,6 +546,7 @@ const PinMarker = memo(
 );
 
 const ANCLA_CENTRO = { x: 0.5, y: 0.5 };
+const BOTON_UBICACION = 44;
 
 const styles = StyleSheet.create({
   container: {
@@ -545,13 +585,14 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.ink,
   },
+  // Arriba a la derecha: abajo está la tarjeta del reclamo elegido, que lo taparía.
   locateButton: {
     position: 'absolute',
-    bottom: spacing.lg,
-    right: spacing.lg,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    top: spacing.md,
+    right: spacing.md,
+    width: BOTON_UBICACION,
+    height: BOTON_UBICACION,
+    borderRadius: BOTON_UBICACION / 2,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -560,10 +601,13 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
+  // A la izquierda del botón de ubicación, sin taparlo.
   locationNotice: {
     position: 'absolute',
     top: spacing.md,
-    alignSelf: 'center',
+    left: spacing.md,
+    right: spacing.md + BOTON_UBICACION + spacing.sm,
+    minHeight: BOTON_UBICACION,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -574,14 +618,15 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   locationNoticeText: {
+    flexShrink: 1,
     fontFamily: fonts.bodyMedium,
     fontSize: fontSizes.xs + 1,
     color: colors.inkSoft,
   },
   loadingOverlay: {
     position: 'absolute',
-    bottom: spacing.lg,
-    left: spacing.lg,
+    bottom: spacing.md,
+    left: spacing.md,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -595,8 +640,9 @@ const styles = StyleSheet.create({
   },
   floatingCard: {
     position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+    bottom: spacing.md,
+    left: spacing.md,
+    right: spacing.md,
     borderRadius: radii.lg,
     backgroundColor: colors.surface,
     ...shadows.float,
@@ -635,8 +681,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Nunca más alta que el mapa: deja ver arriba el botón de ubicación. Si no entra, la
+  // lista se desplaza adentro.
   listCard: {
-    maxHeight: 300,
+    maxHeight: '70%',
     overflow: 'hidden',
   },
   listHeader: {

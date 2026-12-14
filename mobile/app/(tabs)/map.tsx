@@ -2,13 +2,14 @@ import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from '
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import CercaTuyoPanel from '../../components/CercaTuyoPanel';
 import PressableScale from '../../components/PressableScale';
 import ReclamosMap from '../../components/ReclamosMap';
 import { categoryLabels, categoryOrder, categoryTints } from '../../constants/categories';
 import { statusColors, statusLabels } from '../../constants/status';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEspacioTabBar } from '../../hooks/useEspacioTabBar';
 import { mensajeDeError } from '../../lib/mensajeDeError';
 import { ESTADOS_RECLAMO, obtenerReclamosParaMapa } from '../../services/reclamos';
 import type { Categoria, EstadoReclamo, Reclamo } from '../../types/reclamo';
@@ -39,7 +40,7 @@ function FilterChip({ label, dotColor, active, onPress }: FilterChipProps) {
 
 export default function MapScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const espacioTabBar = useEspacioTabBar();
   const reducedMotion = useReducedMotion();
   const { user } = useAuth();
   // router.setParams manda SET_PARAMS al navegador raíz y el param termina en la ruta
@@ -59,7 +60,6 @@ export default function MapScreen() {
   const [avisoFiltros, setAvisoFiltros] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reclamos, setReclamos] = useState<Reclamo[] | null>(null);
-  const [nearbyHeight, setNearbyHeight] = useState(280);
   const [categoriaFiltro, setCategoriaFiltro] = useState<Set<Categoria>>(new Set());
   const [estadoFiltro, setEstadoFiltro] = useState<Set<EstadoReclamo>>(new Set());
 
@@ -133,56 +133,51 @@ export default function MapScreen() {
     [reclamos, categoriaFiltro, estadoFiltro]
   );
 
+  // De arriba hacia abajo: encabezado, filtros, el mapa en su recuadro y "Cerca tuyo". El mapa
+  // ocupa lo que queda libre y termina antes de la barra de pestañas: no hay nada detrás de
+  // los controles ni de la barra.
   return (
-    <View style={styles.container}>
-      <ReclamosMap
-        reclamos={reclamosFiltrados}
-        loading={reclamos === null}
-        enfocarId={reclamoId}
-        onEnfocado={limpiarReclamoId}
-        centrarEnUsuario
-        overlayBottom={82 + insets.bottom + nearbyHeight}
-        onOpenReclamo={(reclamo) => router.push(`/reclamos/${reclamo.id}`)}
-      />
-
-      <SafeAreaView style={styles.controls} edges={['top']} pointerEvents="box-none">
-        <View style={styles.header}>
-          <Text style={styles.greeting}>Hola{user ? `, ${user.firstName}` : ''}</Text>
-          <Text style={styles.title}>¿Qué pasa en tu barrio?</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-          style={styles.filterScroll}
-        >
-          {categoryOrder.map((categoria) => (
-            <FilterChip
-              key={categoria}
-              label={categoryLabels[categoria]}
-              dotColor={categoryTints[categoria].base}
-              active={categoriaFiltro.has(categoria)}
-              onPress={() => toggleCategoria(categoria)}
-            />
-          ))}
-          <View style={styles.filterDivider} />
-          {ESTADOS_RECLAMO.map((estado) => (
-            <FilterChip
-              key={estado}
-              label={statusLabels[estado]}
-              dotColor={statusColors[estado]}
-              active={estadoFiltro.has(estado)}
-              onPress={() => toggleEstado(estado)}
-            />
-          ))}
-        </ScrollView>
-      </SafeAreaView>
+    <SafeAreaView style={[styles.container, { paddingBottom: espacioTabBar + spacing.sm }]} edges={['top']}>
+      <View style={styles.header}>
+        <Text style={styles.greeting} numberOfLines={1}>
+          Hola{user ? `, ${user.firstName}` : ''}
+        </Text>
+        <Text style={styles.title} numberOfLines={1}>
+          ¿Qué pasa en tu barrio?
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}
+        style={styles.filterScroll}
+      >
+        {categoryOrder.map((categoria) => (
+          <FilterChip
+            key={categoria}
+            label={categoryLabels[categoria]}
+            dotColor={categoryTints[categoria].base}
+            active={categoriaFiltro.has(categoria)}
+            onPress={() => toggleCategoria(categoria)}
+          />
+        ))}
+        <View style={styles.filterDivider} />
+        {ESTADOS_RECLAMO.map((estado) => (
+          <FilterChip
+            key={estado}
+            label={statusLabels[estado]}
+            dotColor={statusColors[estado]}
+            active={estadoFiltro.has(estado)}
+            onPress={() => toggleEstado(estado)}
+          />
+        ))}
+      </ScrollView>
 
       {avisoFiltros && (
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.springify().damping(15)}
           exiting={reducedMotion ? undefined : FadeOutUp}
-          style={[styles.aviso, { top: insets.top + 150 }]}
+          style={styles.aviso}
         >
           <Text style={styles.avisoText}>Quitamos los filtros para mostrar ese reclamo.</Text>
         </Animated.View>
@@ -192,22 +187,29 @@ export default function MapScreen() {
           accessibilityRole="button"
           accessibilityLabel="Reintentar la carga de reclamos"
           onPress={cargar}
-          style={[styles.aviso, { top: insets.top + 150 }]}
+          style={styles.aviso}
         >
           <Text style={styles.avisoText}>{errorCarga} Tocá para reintentar.</Text>
         </Pressable>
       )}
-      <View
-        style={[styles.nearby, { bottom: 82 + insets.bottom }]}
-        onLayout={(event) => setNearbyHeight(event.nativeEvent.layout.height)}
-      >
-        <View style={styles.handle} />
-        <CercaTuyoPanel
+
+      <View style={styles.mapFrame}>
+        <ReclamosMap
           reclamos={reclamosFiltrados}
+          loading={reclamos === null}
+          enfocarId={reclamoId}
+          onEnfocado={limpiarReclamoId}
+          centrarEnUsuario
           onOpenReclamo={(reclamo) => router.push(`/reclamos/${reclamo.id}`)}
         />
       </View>
-    </View>
+
+      <CercaTuyoPanel
+        style={styles.nearby}
+        reclamos={reclamosFiltrados}
+        onOpenReclamo={(reclamo) => router.push(`/reclamos/${reclamo.id}`)}
+      />
+    </SafeAreaView>
   );
 }
 
@@ -215,12 +217,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  controls: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
   },
   header: {
     marginHorizontal: spacing.lg,
@@ -250,7 +246,8 @@ const styles = StyleSheet.create({
   filterRow: {
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
     alignItems: 'center',
   },
   filterDivider: {
@@ -286,9 +283,8 @@ const styles = StyleSheet.create({
     color: colors.surface,
   },
   aviso: {
-    position: 'absolute',
-    zIndex: 4,
-    alignSelf: 'center',
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
     backgroundColor: colors.cobalt,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
@@ -298,24 +294,21 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: fontSizes.xs + 1,
     color: colors.surface,
+    textAlign: 'center',
   },
-  nearby: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    maxHeight: 280,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+  // El recuadro del mapa: ocupa el alto que dejan libre el encabezado y "Cerca tuyo".
+  mapFrame: {
+    flex: 1,
+    minHeight: 220,
+    marginHorizontal: spacing.lg,
+    borderRadius: radii.xl,
     overflow: 'hidden',
-    backgroundColor: colors.bg,
-    ...shadows.float,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surfaceAlt,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 48,
-    height: 5,
-    marginTop: spacing.sm,
-    borderRadius: radii.pill,
-    backgroundColor: colors.inkMuted,
+  // Más bajo que antes para dejarle lugar al mapa; la lista se desplaza adentro.
+  nearby: {
+    maxHeight: 230,
   },
 });

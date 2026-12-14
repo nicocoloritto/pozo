@@ -42,7 +42,7 @@ export default function ReclamoCard({ reclamo, distanciaMetros, onPress }: Recla
           <Text style={styles.title} numberOfLines={1}>
             {categoryLabels[reclamo.category]}
           </Text>
-          <Text style={styles.meta}>
+          <Text style={styles.meta} numberOfLines={1}>
             {distanciaMetros !== undefined ? `${formatearDistancia(distanciaMetros)} · ` : ''}
             {antiguedad(reclamo.createdAt)}
           </Text>
@@ -50,11 +50,12 @@ export default function ReclamoCard({ reclamo, distanciaMetros, onPress }: Recla
         <Text style={styles.address} numberOfLines={1}>
           {reclamo.address ?? 'Ubicación sin resolver'}
         </Text>
+        {/* Si el estado y los votos no entran en una línea, los votos bajan a la siguiente. */}
         <View style={styles.footer}>
           <StatusStamp status={reclamo.status} />
           <View style={styles.votes}>
             <Ionicons name="people" size={13} color={colors.inkMuted} />
-            <Text style={styles.voteText}>
+            <Text style={styles.voteText} numberOfLines={1}>
               {reclamo.confirmaciones.length} sigue · {reclamo.votosYaNoEsta?.length ?? 0} ya no
             </Text>
           </View>
@@ -82,6 +83,7 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+    minWidth: 0,
     gap: 3,
     paddingRight: spacing.xs,
   },
@@ -101,6 +103,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: fontSizes.xs,
     color: colors.inkMuted,
+    flexShrink: 0,
   },
   address: {
     fontFamily: fonts.body,
@@ -109,14 +112,18 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: 4,
     marginTop: 4,
   },
   votes: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 1,
   },
   voteText: {
     fontFamily: fonts.bodySemiBold,
