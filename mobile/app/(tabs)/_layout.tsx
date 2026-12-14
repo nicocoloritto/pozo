@@ -3,8 +3,8 @@ import { Tabs, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PressableScale from '../../components/PressableScale';
+import { ALTO_TAB_BAR, useSeparacionTabBar } from '../../hooks/useEspacioTabBar';
 import { colors, fonts, fontSizes, radii, shadows, spacing } from '../../theme';
 
 type TabIconProps = {
@@ -55,7 +55,7 @@ function NewReclamoButton() {
 }
 
 export default function TabsLayout() {
-  const insets = useSafeAreaInsets();
+  const separacion = useSeparacionTabBar();
 
   return (
     <Tabs
@@ -64,7 +64,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.cobalt,
         tabBarInactiveTintColor: colors.inkMuted,
-        tabBarStyle: [styles.tabBar, { bottom: Math.max(insets.bottom, spacing.md) }],
+        tabBarStyle: [styles.tabBar, { bottom: separacion }],
         tabBarItemStyle: styles.tabBarItem,
         tabBarLabelStyle: styles.tabBarLabel,
         sceneStyle: { backgroundColor: colors.bg },
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    height: 68,
+    height: ALTO_TAB_BAR,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
     borderRadius: radii.xl,

@@ -11,14 +11,19 @@ export default function StatusStamp({ status }: StatusStampProps) {
   return (
     <View style={[styles.pill, { backgroundColor: statusSoftColors[status] }]}>
       <View style={[styles.dot, { backgroundColor: statusColors[status] }]} />
-      <Text style={[styles.text, { color: statusTextColors[status] }]}>{statusLabels[status]}</Text>
+      <Text style={[styles.text, { color: statusTextColors[status] }]} numberOfLines={1}>
+        {statusLabels[status]}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Nunca más ancha que su contenedor: si no entra, el texto se corta con "…".
   pill: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -32,6 +37,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   text: {
+    flexShrink: 1,
     fontFamily: fonts.bodySemiBold,
     fontSize: fontSizes.xs + 1,
   },

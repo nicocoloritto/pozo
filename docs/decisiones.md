@@ -156,3 +156,37 @@ parsear texto.
 **Dónde.** Backend: `src/domain/tipos.ts` (constantes), `src/domain/maquinaEstados.ts`
 (`decidirTomar`, `decidirResolverPorVecinos`, `decidirRechazar`) y `src/services/reclamos.ts`.
 App: `mobile/types/reclamo.ts` y `mobile/lib/maquinaEstados.ts`.
+
+## 7. Ajustes finales: expedientes, husos horarios, mapa y tarjetas
+
+**Número de expediente.** Antes salía de un número al azar de 5 cifras (90.000 posibles). Con
+unos cientos de reclamos ya es probable sortear uno repetido, y el código tenía que volver a
+sortear hasta encontrar uno libre, cada vez más seguido a medida que avanzaba el año. Ahora sale de un contador
+por año, la tabla `ContadorExpediente`, que se incrementa en la misma transacción en la que se
+crea el reclamo: `EXP-26-00001`, `EXP-26-00002`… Nunca se repite. La primera vez en un año
+arranca después del número más alto que ya exista (los datos de prueba llegan a `00117`).
+
+**Husos horarios.** El servidor puede correr en UTC y los teléfonos en hora de Argentina (UTC-3).
+Antes, la fecha estimada viajaba como instante y "hoy" se medía en horas desde la medianoche;
+de noche, el servidor ya estaba en el día siguiente. Ahora:
+
+- Los instantes (creación, historial, votos, notas) viajan en UTC con `Z` y cada teléfono los
+  muestra en su zona.
+- "Hoy", el mes de un reclamo en las estadísticas y el año del expediente se calculan en
+  `America/Argentina/Buenos_Aires`, sin importar la zona del servidor.
+- La fecha estimada es un día sin hora: viaja como `"AAAA-MM-DD"` y la app la muestra tal cual,
+  sin pasarla por `new Date()` (que la correría al día anterior).
+
+**Mapa dentro de la interfaz.** El mapa ya no ocupa toda la pantalla detrás del encabezado, los
+filtros, "Cerca tuyo" y la barra de pestañas. Ahora es un recuadro entre esos elementos. El
+botón de ubicación está arriba a la derecha del recuadro, donde no lo tapa la tarjeta del
+reclamo elegido, y vuelve a pedir el GPS en vez de usar la última ubicación conocida.
+
+**Tarjetas.** En la lista de Reclamos y en la Bandeja, el estado y los votos bajan a otra línea
+si no entran, los textos largos se cortan con "…" y los avisos de la Bandeja ("Posiblemente
+resuelto", "Atrasado") van en su propia línea.
+
+**Dónde.** Backend: `src/domain/fechas.ts`, `generarCaseNumber` en `src/services/reclamos.ts` y
+`prisma/schema.prisma`. App: `mobile/lib/fechas.ts`, `mobile/components/ReclamosMap.tsx`,
+`mobile/app/(tabs)/map.tsx`, `mobile/app/(admin)/mapa.tsx`, `mobile/components/ReclamoCard.tsx` y
+`mobile/app/(admin)/bandeja.tsx`.

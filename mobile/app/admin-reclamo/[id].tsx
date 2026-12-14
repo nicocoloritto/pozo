@@ -24,6 +24,7 @@ import {
   tomar,
   ReclamoError,
 } from '../../services/reclamos';
+import { aDia, formatearDia } from '../../lib/fechas';
 import { CATEGORIAS_PELIGROSAS, MOTIVOS_RECHAZO } from '../../types/reclamo';
 import type { MotivoRechazo, Reclamo } from '../../types/reclamo';
 import { colors, fonts, fontSizes, radii, shadows, spacing } from '../../theme';
@@ -36,10 +37,6 @@ function formatDateTime(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function formatFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 // "DD/MM/AAAA" -> Date a medianoche, o null si no matchea / no es una fecha real.
@@ -154,7 +151,7 @@ export default function AdminReclamoDetail() {
   function abrirModalFecha(paraReparacion = false) {
     setFechaParaReparacion(paraReparacion);
     setFechaInput(
-      !paraReparacion && reclamoActual.fechaEstimada ? formatFechaInput(new Date(reclamoActual.fechaEstimada)) : ''
+      !paraReparacion && reclamoActual.fechaEstimada ? formatearDia(reclamoActual.fechaEstimada) : ''
     );
     setFechaModalVisible(true);
   }
@@ -175,9 +172,10 @@ export default function AdminReclamoDetail() {
       setError('La fecha estimada no puede ser una fecha pasada');
       return;
     }
-    const iso = fecha.toISOString();
+    // Se manda el día ("AAAA-MM-DD"), no un instante: toISOString() lo pasaría a UTC.
+    const dia = aDia(fecha);
     ejecutar(
-      () => (fechaParaReparacion ? pasarAReparacion(reclamoId, iso) : definirFechaEstimada(reclamoId, iso)),
+      () => (fechaParaReparacion ? pasarAReparacion(reclamoId, dia) : definirFechaEstimada(reclamoId, dia)),
       () => setFechaModalVisible(false)
     );
   }
@@ -303,7 +301,7 @@ export default function AdminReclamoDetail() {
                 </View>
               )}
               <Text style={styles.metaValue}>
-                {reclamo.fechaEstimada ? formatFecha(reclamo.fechaEstimada) : 'Sin definir'}
+                {reclamo.fechaEstimada ? formatearDia(reclamo.fechaEstimada) : 'Sin definir'}
               </Text>
             </View>
           </View>

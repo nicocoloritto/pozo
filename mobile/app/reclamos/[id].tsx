@@ -12,6 +12,7 @@ import VerificacionReclamo from '../../components/VerificacionReclamo';
 import RubberStamp from '../../components/RubberStamp';
 import Skeleton from '../../components/Skeleton';
 import { categoryLabels } from '../../constants/categories';
+import { formatearDia } from '../../lib/fechas';
 import { fotoResolucionSource, fotoSource } from '../../lib/fotoReclamo';
 import { mensajeDeError } from '../../lib/mensajeDeError';
 import { resumenVerificacion } from '../../lib/verificacion';
@@ -205,11 +206,7 @@ export default function ReclamoDetail() {
             <View style={styles.metaRow}>
               <Text style={styles.metaKey}>Fecha estimada</Text>
               <Text style={styles.metaValue}>
-                {new Date(reclamo.fechaEstimada).toLocaleDateString('es-AR', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                })}
+                {formatearDia(reclamo.fechaEstimada)}
               </Text>
             </View>
           )}

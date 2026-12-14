@@ -194,28 +194,36 @@ function BandejaRow({ reclamo, onPress }: { reclamo: Reclamo; onPress: () => voi
           <Text style={styles.rowTitle} numberOfLines={1}>
             {categoryLabels[reclamo.category]}
           </Text>
+          <View accessible accessibilityLabel={peligrosidadLabels[nivel]}>
+            <Ionicons name="warning" size={18} color={peligrosidadColors[nivel]} />
+          </View>
+        </View>
+        {/* Los avisos van en su propia línea (y bajan a otra si no entran) para no
+            achicar el título ni salirse de la tarjeta. */}
+        {(posiblementeResuelto || atrasado) && (
           <View style={styles.chips}>
             {posiblementeResuelto && (
               <View style={styles.resueltoChip}>
-                <Text style={styles.chipText}>Posiblemente resuelto</Text>
+                <Text style={styles.chipText} numberOfLines={1}>
+                  Posiblemente resuelto
+                </Text>
               </View>
             )}
             {atrasado && (
               <View style={styles.atrasadoChip}>
-                <Text style={styles.chipText}>Atrasado</Text>
+                <Text style={styles.chipText} numberOfLines={1}>
+                  Atrasado
+                </Text>
               </View>
             )}
-            <View accessible accessibilityLabel={peligrosidadLabels[nivel]}>
-              <Ionicons name="warning" size={18} color={peligrosidadColors[nivel]} />
-            </View>
           </View>
-        </View>
+        )}
         <Text style={styles.rowAddress} numberOfLines={1}>
           {reclamo.address ?? 'Ubicación sin resolver'} · {reclamo.neighborhood ?? '—'}
         </Text>
         <View style={styles.rowFooter}>
           <StatusStamp status={reclamo.status} />
-          <Text style={styles.rowMeta}>
+          <Text style={styles.rowMeta} numberOfLines={1}>
             {reclamo.confirmaciones.length} sigue · {yaNoEsta} ya no está
           </Text>
         </View>
@@ -338,12 +346,14 @@ const styles = StyleSheet.create({
   },
   rowBody: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   rowTopLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.xs,
   },
   rowTitle: {
     fontFamily: fonts.bodyBold,
@@ -353,8 +363,8 @@ const styles = StyleSheet.create({
   },
   chips: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
-    flexShrink: 0,
   },
   resueltoChip: {
     borderRadius: radii.pill,
@@ -380,11 +390,15 @@ const styles = StyleSheet.create({
   },
   rowFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: 4,
     marginTop: 4,
   },
   rowMeta: {
+    flexShrink: 1,
     fontFamily: fonts.body,
     fontSize: fontSizes.xs,
     color: colors.inkSoft,
