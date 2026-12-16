@@ -20,7 +20,7 @@ como un expediente, con número de caso, historial y fechas.
 ### Requisitos
 
 - Node.js (versión LTS) y npm. El backend pide Node 20.19 o más nuevo.
-- La app **Expo Go** en el celular, en una versión compatible con el SDK 57.
+- La app **Expo Go** en el celular, en una versión compatible con el SDK 58.
 - Celular y computadora en la misma red Wi-Fi.
 
 ### 1. Backend
@@ -189,7 +189,7 @@ Cuatro tabs: Bandeja, Mapa, Tablero y Perfil.
 
 | Pieza | Elección |
 |---|---|
-| App | **Expo** (SDK 57) + React Native + TypeScript |
+| App | **Expo** (SDK 58) + React Native + TypeScript |
 | Navegación | **expo-router**: rutas por archivos, con grupos de tabs separados para vecino y municipio |
 | Cámara | **expo-camera**: foto del reclamo y lectura del PDF417 del DNI. La foto del "después" usa la cámara de **expo-image-picker** |
 | Ubicación | **expo-location**: GPS y dirección aproximada |
