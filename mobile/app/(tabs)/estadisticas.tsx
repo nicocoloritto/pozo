@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarChart from '../../components/BarChart';
@@ -84,11 +85,21 @@ export default function EstadisticasScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intentoBarrios]);
 
-  // 2) Cada vez que cambia el barrio elegido, pide sus estadísticas y el ranking.
+  // Al volver a la tab se piden de nuevo: un reclamo publicado o resuelto cambia los números.
+  useFocusEffect(
+    useCallback(() => {
+      setIntentoEstadisticas((n) => n + 1);
+    }, [])
+  );
+
+  // 2) Cada vez que cambia el barrio elegido (o se vuelve a la tab), pide sus estadísticas y
+  // el ranking. El esqueleto de carga solo aparece con un barrio nuevo: al refrescar el mismo
+  // se siguen viendo los números anteriores hasta que llegan los nuevos.
+  const barrioCargado = useRef<string | null>(null);
   useEffect(() => {
     if (!barrio) return;
     let cancelled = false;
-    setCargandoEstadisticas(true);
+    if (barrioCargado.current !== barrio.id) setCargandoEstadisticas(true);
     setErrorCarga(null);
     (async () => {
       try {
@@ -100,6 +111,7 @@ export default function EstadisticasScreen() {
         setEstadisticas(stats);
         setRanking(rankingCompleto);
         setCargandoEstadisticas(false);
+        barrioCargado.current = barrio.id;
       } catch (err) {
         if (!cancelled) setErrorCarga(mensajeDeError(err));
       }

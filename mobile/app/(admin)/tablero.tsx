@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BarChart from '../../components/BarChart';
@@ -63,9 +64,13 @@ export default function TableroScreen() {
     }
   }, [municipioId]);
 
-  useEffect(() => {
-    cargar();
-  }, [cargar]);
+  // Se recarga cada vez que la tab vuelve a estar en foco: después de tomar o resolver un
+  // reclamo, los números tienen que estar al día.
+  useFocusEffect(
+    useCallback(() => {
+      cargar();
+    }, [cargar])
+  );
 
   if (!municipioId) return null;
 
