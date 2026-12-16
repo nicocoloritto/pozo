@@ -14,7 +14,7 @@ type TabIconProps = {
 function TabIcon({ focused, color, outline, filled }: TabIconProps) {
   return (
     <View style={styles.tabIconWrap}>
-      <Ionicons name={focused ? filled : outline} size={22} color={color} />
+      <Ionicons name={focused ? filled : outline} size={22} color={color as string} />
       <View style={[styles.tabDot, focused && styles.tabDotActive]} />
     </View>
   );
